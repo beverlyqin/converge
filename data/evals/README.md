@@ -24,7 +24,7 @@ Each case in `cases.json` runs k times (default 5). A trial passes only if every
 
 Levels: **1** one tool or decision, **2** several tools or constraints, **3** (Stage 2) research, plans, replanning.
 
-**Ground truth.** Flight data is fictional but deterministic (Nov 13–15, 2026 and Jan 15–17, 2027; regenerate with `python -m scripts.data.generate_mock_flights`). Call the tool directly to see what a correct answer contains:
+**Ground truth.** Mock flights cover Nov 13–15, 2026 and Jan 15–17, 2027. January routes, daily counts, and durations come from Delta's real schedule (`backend/data/delta_routes.json`); flight numbers and times are fictional and deterministic. Rebuild with `python -m scripts.demos.fetch_delta_routes` (uses OAG quota) then `python -m scripts.data.generate_mock_flights`. Call the tool directly to see what a correct answer contains:
 
 ```bash
 python -c "

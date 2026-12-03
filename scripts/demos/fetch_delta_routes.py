@@ -1,8 +1,8 @@
 """Build the Delta route list used by the demo flight schedule.
 
 Fetches one day of Delta-operated nonstop departures from each airport
-through OAG, then keeps only which routes exist and how many flights a
-day each has. Flight numbers and times are not saved; the demo schedule
+through OAG, then keeps only which routes exist, how many flights a day
+each has, and the median flight duration. Flight numbers and times are not saved; the demo schedule
 generates its own times from this route list.
 
 Routes are assumed to run in both directions, so departures alone also
@@ -21,13 +21,14 @@ import json
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from statistics import median
 
 from backend.app.airports.timezones import get_airport_timezone
 from backend.app.domain.models import FlightSegment
 from backend.app.providers.oag import OAGFlightProvider
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_AIRPORTS = ["JFK", "LGA", "ATL", "LAX"]
+DEFAULT_AIRPORTS = ["JFK", "LGA", "ATL", "LAX", "SEA", "BOS"]
 DEFAULT_OUTPUT = ROOT / "backend" / "data" / "delta_routes.json"
 
 
@@ -47,32 +48,42 @@ def default_sample_date(today: date | None = None) -> date:
     return start + timedelta(days=(2 - start.weekday()) % 7)
 
 
-def count_daily_flights(
+def summarize_routes(
     flights: list[FlightSegment],
-) -> dict[tuple[str, str], int]:
-    """Count distinct Delta flight numbers per nonstop route."""
-    numbers: dict[tuple[str, str], set[str]] = defaultdict(set)
+) -> dict[tuple[str, str], dict]:
+    """Per nonstop Delta route: distinct daily flights and median block minutes."""
+    minutes: dict[tuple[tuple[str, str], str], int] = {}
 
     for flight in flights:
         if flight.operating_carrier != "DL":
             continue
-        numbers[(flight.origin, flight.destination)].add(flight.flight_number)
+        duration = flight.arrival_time - flight.departure_time
+        minutes[((flight.origin, flight.destination), flight.flight_number)] = round(
+            duration.total_seconds() / 60
+        )
 
-    return {route: len(found) for route, found in numbers.items()}
+    by_route: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for (route, _), value in minutes.items():
+        by_route[route].append(value)
+
+    return {
+        route: {"daily_flights": len(values), "block_minutes": round(median(values))}
+        for route, values in by_route.items()
+    }
 
 
 def build_route_list(
-    observed: dict[str, dict[tuple[str, str], int]],
+    observed: dict[str, dict[tuple[str, str], dict]],
 ) -> list[dict]:
     """Combine observed departures and add assumed return routes."""
     routes: dict[tuple[str, str], dict] = {}
 
     for counts in observed.values():
-        for (origin, destination), daily in counts.items():
+        for (origin, destination), stats in counts.items():
             routes[(origin, destination)] = {
                 "origin": origin,
                 "destination": destination,
-                "daily_flights": daily,
+                **stats,
                 "source": "observed",
             }
 
@@ -82,6 +93,7 @@ def build_route_list(
                 "origin": destination,
                 "destination": origin,
                 "daily_flights": route["daily_flights"],
+                "block_minutes": route["block_minutes"],
                 "source": "assumed_return",
             }
 
@@ -91,19 +103,22 @@ def build_route_list(
     )
 
 
-def load_observed(path: Path) -> dict[str, dict[tuple[str, str], int]]:
+def load_observed(path: Path) -> dict[str, dict[tuple[str, str], dict]]:
     """Read previously observed departures back from an output file."""
     if not path.exists():
         return {}
 
     data = json.loads(path.read_text())
-    observed: dict[str, dict[tuple[str, str], int]] = defaultdict(dict)
+    observed: dict[str, dict[tuple[str, str], dict]] = defaultdict(dict)
 
     for route in data["routes"]:
         if route["source"] == "observed":
             observed[route["origin"]][
                 (route["origin"], route["destination"])
-            ] = route["daily_flights"]
+            ] = {
+                "daily_flights": route["daily_flights"],
+                "block_minutes": route["block_minutes"],
+            }
 
     return dict(observed)
 
@@ -128,7 +143,7 @@ def main() -> None:
         default=default_sample_date(),
         help="Sample day to read (YYYY-MM-DD). Defaults to a Wednesday ~3 weeks out.",
     )
-    parser.add_argument("--request-budget", type=int, default=60)
+    parser.add_argument("--request-budget", type=int, default=90)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
 
@@ -148,17 +163,19 @@ def main() -> None:
             print("Nothing was written. Raise --request-budget or run fewer airports.")
             raise SystemExit(1) from error
 
-        counts = count_daily_flights(flights)
+        counts = summarize_routes(flights)
         observed[airport] = counts
+        daily = sum(stats["daily_flights"] for stats in counts.values())
         print(
-            f"{airport}: {len(counts)} routes, {sum(counts.values())} daily flights, "
+            f"{airport}: {len(counts)} routes, {daily} daily flights, "
             f"{provider.request_count - before} requests"
         )
 
     routes = build_route_list(observed)
     output = {
         "description": (
-            "Delta-operated nonstop routes and daily flight counts. "
+            "Delta-operated nonstop routes, daily flight counts, and median "
+            "block minutes. "
             "Demo flight times are generated from this list."
         ),
         "airports": sorted(observed),
