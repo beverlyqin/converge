@@ -41,6 +41,7 @@ class FakeFlightProvider:
 
 
 def test_search_meetups_endpoint(monkeypatch):
+    monkeypatch.setenv("FLIGHT_PROVIDER", "oag")
     monkeypatch.setattr(
         "backend.app.api.OAGFlightProvider",
         lambda **kwargs: FakeFlightProvider(),
@@ -221,6 +222,7 @@ def test_search_meetups_returns_round_trip_itineraries(monkeypatch):
 
             return []
 
+    monkeypatch.setenv("FLIGHT_PROVIDER", "oag")
     monkeypatch.setattr(
         "backend.app.api.OAGFlightProvider",
         lambda **kwargs: RoundTripProvider(),
@@ -268,6 +270,7 @@ def test_search_meetups_returns_round_trip_itineraries(monkeypatch):
 
 
 def test_round_trip_without_returns_does_not_fall_back_to_outbound(monkeypatch):
+    monkeypatch.setenv("FLIGHT_PROVIDER", "oag")
     monkeypatch.setattr(
         "backend.app.api.OAGFlightProvider",
         lambda **kwargs: FakeFlightProvider(),
@@ -434,3 +437,33 @@ def test_search_meetups_emits_structured_metrics(monkeypatch, caplog):
     assert payload["candidate_destinations"] == 1
     assert payload["final_results"] == 1
     assert payload["latency_ms"] >= 0
+
+
+def test_flight_provider_defaults_to_mock(monkeypatch):
+    from backend.app.api import get_flight_provider
+    from backend.app.providers.mock import MockFlightProvider
+
+    monkeypatch.delenv("FLIGHT_PROVIDER", raising=False)
+
+    assert isinstance(get_flight_provider(), MockFlightProvider)
+
+
+def test_flight_provider_uses_oag_only_when_requested(monkeypatch):
+    from backend.app.api import get_flight_provider
+    from backend.app.providers.oag import OAGFlightProvider
+
+    monkeypatch.setenv("FLIGHT_PROVIDER", " OAG ")
+    monkeypatch.setenv("OAG_API_KEY", "test-key")
+
+    assert isinstance(get_flight_provider(), OAGFlightProvider)
+
+
+def test_flight_provider_rejects_unknown_values(monkeypatch):
+    import pytest
+
+    from backend.app.api import get_flight_provider
+
+    monkeypatch.setenv("FLIGHT_PROVIDER", "oga")
+
+    with pytest.raises(ValueError, match="Unknown FLIGHT_PROVIDER"):
+        get_flight_provider()

@@ -16,7 +16,7 @@ The project combines a deterministic flight-search engine with FastAPI, Next.js,
 
 ![Converge search and ranked destination result](docs/converge-demo.png)
 
-> The public deployment currently uses the local mock flight provider so visitors cannot exhaust the project's limited OAG API quota. The same backend also supports live OAG schedule retrieval when `FLIGHT_PROVIDER` is switched from `mock` and an `OAG_API_KEY` is configured.
+> The public deployment currently uses the local mock flight provider so visitors cannot exhaust the project's limited OAG API quota. The same backend also supports live OAG schedule retrieval when `FLIGHT_PROVIDER=oag` and an `OAG_API_KEY` are configured.
 
 ### Demo scenario
 
@@ -455,8 +455,10 @@ Set:
 
 ```bash
 export OAG_API_KEY="your-key"
-unset FLIGHT_PROVIDER
+export FLIGHT_PROVIDER=oag
 ```
+
+Live OAG is opt-in. If `FLIGHT_PROVIDER` is unset, the backend uses mock data, so a missing setting never spends quota. Any value other than `mock` or `oag` is rejected.
 
 Then start FastAPI normally:
 
