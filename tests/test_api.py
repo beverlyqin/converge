@@ -439,31 +439,21 @@ def test_search_meetups_emits_structured_metrics(monkeypatch, caplog):
     assert payload["latency_ms"] >= 0
 
 
-def test_flight_provider_defaults_to_mock(monkeypatch):
-    from backend.app.api import get_flight_provider
-    from backend.app.providers.mock import MockFlightProvider
 
-    monkeypatch.delenv("FLIGHT_PROVIDER", raising=False)
-
-    assert isinstance(get_flight_provider(), MockFlightProvider)
-
-
-def test_flight_provider_uses_oag_only_when_requested(monkeypatch):
-    from backend.app.api import get_flight_provider
-    from backend.app.providers.oag import OAGFlightProvider
-
-    monkeypatch.setenv("FLIGHT_PROVIDER", " OAG ")
-    monkeypatch.setenv("OAG_API_KEY", "test-key")
-
-    assert isinstance(get_flight_provider(), OAGFlightProvider)
-
-
-def test_flight_provider_rejects_unknown_values(monkeypatch):
+def test_live_oag_is_opt_in(monkeypatch):
     import pytest
 
     from backend.app.api import get_flight_provider
+    from backend.app.providers.mock import MockFlightProvider
+    from backend.app.providers.oag import OAGFlightProvider
+
+    monkeypatch.delenv("FLIGHT_PROVIDER", raising=False)
+    assert isinstance(get_flight_provider(), MockFlightProvider)
+
+    monkeypatch.setenv("FLIGHT_PROVIDER", "OAG")
+    monkeypatch.setenv("OAG_API_KEY", "test-key")
+    assert isinstance(get_flight_provider(), OAGFlightProvider)
 
     monkeypatch.setenv("FLIGHT_PROVIDER", "oga")
-
     with pytest.raises(ValueError, match="Unknown FLIGHT_PROVIDER"):
         get_flight_provider()

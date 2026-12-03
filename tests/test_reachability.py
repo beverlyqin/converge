@@ -155,31 +155,16 @@ def test_get_one_stop_itineraries():
 
 
 def test_one_stop_itineraries_never_return_to_origin():
+    def flight(number, origin, destination, departs, arrives):
+        return FlightSegment(
+            flight_number=number, operating_carrier="DL", origin=origin, destination=destination,
+            departure_time=f"2027-01-15T{departs}:00-05:00", arrival_time=f"2027-01-15T{arrives}:00-05:00",
+        )
+
     flights = [
-        FlightSegment(
-            flight_number="DL1",
-            operating_carrier="DL",
-            origin="JFK",
-            destination="ATL",
-            departure_time=datetime.fromisoformat("2027-01-15T08:00:00-05:00"),
-            arrival_time=datetime.fromisoformat("2027-01-15T10:30:00-05:00"),
-        ),
-        FlightSegment(
-            flight_number="DL2",
-            operating_carrier="DL",
-            origin="ATL",
-            destination="JFK",
-            departure_time=datetime.fromisoformat("2027-01-15T12:00:00-05:00"),
-            arrival_time=datetime.fromisoformat("2027-01-15T14:30:00-05:00"),
-        ),
-        FlightSegment(
-            flight_number="DL3",
-            operating_carrier="DL",
-            origin="ATL",
-            destination="MIA",
-            departure_time=datetime.fromisoformat("2027-01-15T12:00:00-05:00"),
-            arrival_time=datetime.fromisoformat("2027-01-15T14:00:00-05:00"),
-        ),
+        flight("DL1", "JFK", "ATL", "08:00", "10:30"),
+        flight("DL2", "ATL", "JFK", "12:00", "14:30"),
+        flight("DL3", "ATL", "MIA", "12:00", "14:00"),
     ]
     traveler = TravelerRequest(
         origin="JFK",

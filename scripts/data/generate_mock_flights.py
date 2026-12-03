@@ -1,13 +1,9 @@
-"""Generate the demo mock flight schedule for the January 2027 demo weekend.
+"""Generate FICTIONAL mock flights for the Jan 15-17, 2027 demo weekend.
 
-The original November 2026 demo flights are kept exactly as they are, so the
-README demo scenario (JFK + SEA -> AUS) still works. This script replaces only
-the generated January flights, so it is safe to re-run.
+Flight numbers, routes, and times are made up, not Delta's real schedule.
+Output is deterministic (fixed seed) so eval answers stay stable. The original
+November 2026 demo flights are kept unchanged.
 
-The output is deterministic: the same script always produces the same flights,
-which keeps eval results comparable across runs.
-
-Run:
     python -m scripts.data.generate_mock_flights
 """
 

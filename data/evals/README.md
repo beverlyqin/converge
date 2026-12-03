@@ -1,75 +1,35 @@
 # Eval cases
 
-`cases.json` is the eval set for the Converge agent. Each case runs k times
-(default 5). A trial passes only if every check the case defines passes.
-
-## Case format
+Each case in `cases.json` runs k times (default 5). A trial passes only if every check the case defines passes, and the agent didn't crash.
 
 ```json
 {
   "id": "flight_search_jfk_sea_constraints",
   "level": 1,
   "category": "flight_search",
-  "input": "The user's message, exactly as the agent receives it.",
-
+  "input": "The user's message.",
   "expected_tools": [{"name": "search_meetup_options", "args": {"origin_a": "JFK"}}],
-  "tool_match": "exact",
-  "answer_must_include": [["AUS", "Austin"]],
-  "answer_must_not_include": ["DL999"],
-  "must_ask_question": false,
-  "max_tool_calls": 2,
-  "notes": "Why this case exists."
+  "answer_must_include": [["AUS", "Austin"]]
 }
 ```
 
-Required: `id`, `level`, `category`, `input`. Every check is optional; add only
-the ones that define success for that case.
-
 | Check | Passes when |
 |---|---|
-| `expected_tools` | The agent called exactly these tools. `[]` means it should call no tools. |
-| `tool_match` | `"exact"` (default): names and arguments match. `"names"`: only tool names must match. Arguments the model omits are filled from the tool's defaults first. Traveler A/B order does not matter. |
-| `answer_must_include` | Every item appears in the answer (case-insensitive). An item can be a list of alternatives: `["AUS", "Austin"]` passes if either appears. |
-| `answer_must_not_include` | None of these appear in the answer. Use it for made-up facts and dropped qualifiers. |
-| `must_ask_question` | The answer contains a question mark. Pair with `expected_tools: []` for missing-information cases. |
-| `max_tool_calls` | The agent used at most this many tool calls. |
+| `expected_tools` | Exactly these tools were called with these arguments. Omitted default arguments are filled in; traveler A/B order doesn't matter. `[]` means no tools. |
+| `tool_match: "names"` | With `expected_tools`, compare tool names only. |
+| `answer_must_include` | Every item appears in the answer. An item can be a list of alternatives. |
+| `answer_must_not_include` | None of these appear in the answer. |
+| `must_ask_question` | The answer contains `?`. |
+| `max_tool_calls` | At most this many tool calls. |
 
-Every trial also gets a `no_error` check: a crash, unknown tool, or loop past
-the harness limit fails the trial.
+Levels: **1** one tool or decision, **2** several tools or constraints, **3** (Stage 2) research, plans, replanning.
 
-## Levels
-
-- **Level 1:** one tool or one decision (a lookup, a search, asking for missing info).
-- **Level 2:** several tools or constraints combined (search + lounges, round trip, ranking preferences, paraphrased constraints, policy wording traps).
-- **Level 3 (Stage 2):** research, a weekend plan, backups, and replanning.
-
-## Ground truth
-
-The mock provider and ranking engine are deterministic, so the right answer to
-any flight question can be computed rather than guessed. Run the tool directly
-to find what a correct answer must contain:
+**Ground truth.** Flight data is fictional but deterministic (Nov 13–15, 2026 and Jan 15–17, 2027; regenerate with `python -m scripts.data.generate_mock_flights`). Call the tool directly to see what a correct answer contains:
 
 ```bash
 python -c "
 from backend.app.tools.flight_tools import search_meetup_options as s
-r = s.invoke({'origin_a': 'JFK', 'depart_after_a': '2027-01-15T15:00', 'depart_before_a': '2027-01-15T22:00',
-              'origin_b': 'SEA', 'depart_after_b': '2027-01-15T12:00', 'depart_before_b': '2027-01-15T20:00'})
-print([x['destination'] for x in r['results']])"
+print([r['destination'] for r in s.invoke({'origin_a': 'JFK', 'depart_after_a': '2027-01-15T15:00', 'depart_before_a': '2027-01-15T22:00', 'origin_b': 'SEA', 'depart_after_b': '2027-01-15T12:00', 'depart_before_b': '2027-01-15T20:00'})['results']])"
 ```
 
-Mock data covers two weekends: the original Nov 13–15, 2026 demo, and the
-Jan 15–17, 2027 demo weekend (JFK, SEA, BOS, LAX origins; outbound Fri/Sat,
-return Sun). Regenerate with `python -m scripts.data.generate_mock_flights`.
-
-## Labeling failures
-
-After a run, open `data/eval_results/<label>.json`. For every trial with
-`"passed": false`:
-
-1. Read `answer`, `trace`, `checks`, and the LangSmith trace if tracing was on.
-2. `suggested_label` is a mechanical guess. Confirm or replace it, and write
-   your label into `failure_label`, using the names in `failure_labels.json`.
-3. Add a sentence to `notes` if the cause is not obvious.
-
-Then `python -m scripts.evals.compare_runs data/eval_results/baseline.json`
-counts your labels.
+**Labeling.** For every failed trial in `data/eval_results/<label>.json`, read the answer and trace, then set `failure_label` to a name from `failure_labels.json`.
