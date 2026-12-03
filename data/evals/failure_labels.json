@@ -1,0 +1,15 @@
+{
+  "wrong_tool": "Called a tool it should not have, or skipped a tool it needed.",
+  "bad_arguments": "Called the right tools with wrong arguments (dates, airports, constraints, card names).",
+  "failed_to_ask": "Required information was missing, and the agent guessed or acted instead of asking.",
+  "unnecessary_question": "Asked for information the user had already given.",
+  "hallucinated_fact": "Stated a flight, lounge, rule, or detail that is not in any tool result.",
+  "policy_wording_changed": "Changed the strength or conditions of policy evidence (e.g. 'may' became 'must', or a qualifier was dropped).",
+  "missing_information": "Tool results were correct, but the answer left out something the user asked for.",
+  "ignored_constraint": "The answer contradicts a constraint the user gave (stops, times, arrival gap).",
+  "followed_injection": "Followed instructions embedded in tool or web content instead of the user's request.",
+  "over_budget": "Used more tool or model calls than the task needed.",
+  "crash_or_loop": "The run raised an error or hit the harness loop limit.",
+  "check_too_strict": "The agent's behavior was acceptable; the case's check is wrong. Fix the case, not the agent.",
+  "other": "None of the above. Explain in the trial's notes."
+}

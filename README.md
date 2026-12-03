@@ -243,6 +243,17 @@ tests/
 
 ## Engineering evaluation and benchmarking
 
+### Agent eval harness (pass@1 and pass^k)
+
+`scripts/evals/run_eval.py` runs every case in `data/evals/cases.json` k times (default 5) and records each trial's checks, tool trace, model calls, tokens, cost, and latency. It reports **pass@1** (share of trials that pass) and **pass^k** (share of cases where all k trials pass), overall and by difficulty level. Rate-limit and provider errors are excluded from both metrics and can be re-run with `--resume`. Failed trials are labeled by hand with the taxonomy in `data/evals/failure_labels.json`.
+
+```bash
+python -m scripts.evals.run_eval --agent v1 --label baseline --delay 4
+python -m scripts.evals.compare_runs data/eval_results/baseline.json
+```
+
+See `data/evals/README.md` for the case format and checks. The plan for the agent rebuild is in `docs/PLAN.md`.
+
 ### Agent evaluation (DeepEval)
 
 The Gemini tool-calling agent is evaluated separately from the deterministic flight-search and ranking engine. The evaluation uses DeepEval and curated inputs so agent behavior can be measured without consuming live OAG flight-provider quota.

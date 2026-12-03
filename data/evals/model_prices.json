@@ -1,0 +1,7 @@
+{
+  "gemini-3.5-flash-lite": {
+    "input_per_million_usd": null,
+    "output_per_million_usd": null,
+    "source": "Fill in from Google's Gemini API pricing page, with the date you checked."
+  }
+}
