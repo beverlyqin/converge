@@ -115,11 +115,24 @@ def get_lounge_access(
     )
 
 def get_flight_provider():
-    if os.getenv("FLIGHT_PROVIDER") == "mock":
+    """Return the configured flight provider.
+
+    Live OAG is opt-in: it uses limited monthly quota, so a missing setting
+    falls back to mock data instead of silently spending calls.
+    """
+
+    provider = os.getenv("FLIGHT_PROVIDER", "mock").strip().lower()
+
+    if provider == "mock":
         return MockFlightProvider()
 
-    return OAGFlightProvider(
-        cache=_oag_flight_cache,
+    if provider == "oag":
+        return OAGFlightProvider(
+            cache=_oag_flight_cache,
+        )
+
+    raise ValueError(
+        f"Unknown FLIGHT_PROVIDER '{provider}'. Use 'mock' or 'oag'."
     )
 
 def localize_traveler_request(

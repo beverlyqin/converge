@@ -28,6 +28,10 @@ def get_one_stop_itineraries(
         for second_flight in flights:
             if second_flight.origin != first_flight.destination:
                 continue
+            # A connection back to the traveler's own origin is a loop,
+            # not a trip to a meetup destination.
+            if second_flight.destination == traveler.origin:
+                continue
             layover = second_flight.departure_time - first_flight.arrival_time
             if layover < timedelta(minutes=45) or layover > timedelta(hours=4):
                 continue
