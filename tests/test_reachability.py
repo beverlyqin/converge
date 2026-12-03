@@ -153,6 +153,44 @@ def test_get_one_stop_itineraries():
     assert result[0].segments[1].flight_number == "DL611"
     assert result[0].total_duration.total_seconds() == 20400
 
+
+def test_one_stop_itineraries_never_return_to_origin():
+    flights = [
+        FlightSegment(
+            flight_number="DL1",
+            operating_carrier="DL",
+            origin="JFK",
+            destination="ATL",
+            departure_time=datetime.fromisoformat("2027-01-15T08:00:00-05:00"),
+            arrival_time=datetime.fromisoformat("2027-01-15T10:30:00-05:00"),
+        ),
+        FlightSegment(
+            flight_number="DL2",
+            operating_carrier="DL",
+            origin="ATL",
+            destination="JFK",
+            departure_time=datetime.fromisoformat("2027-01-15T12:00:00-05:00"),
+            arrival_time=datetime.fromisoformat("2027-01-15T14:30:00-05:00"),
+        ),
+        FlightSegment(
+            flight_number="DL3",
+            operating_carrier="DL",
+            origin="ATL",
+            destination="MIA",
+            departure_time=datetime.fromisoformat("2027-01-15T12:00:00-05:00"),
+            arrival_time=datetime.fromisoformat("2027-01-15T14:00:00-05:00"),
+        ),
+    ]
+    traveler = TravelerRequest(
+        origin="JFK",
+        depart_after="2027-01-15T06:00:00-05:00",
+        depart_before="2027-01-15T12:00:00-05:00",
+    )
+
+    result = get_one_stop_itineraries(flights, traveler)
+
+    assert [itinerary.destination for itinerary in result] == ["MIA"]
+
 def test_filter_by_max_stops():
     flights = load_mock_flights()
     traveler = TravelerRequest(
